@@ -51,7 +51,22 @@ let obstacles = []; // built from JSON in setup()
 // BACKGROUND SHAPES
 // ------------------------------------------------------------
 let bgShapes = [];
+let bgImage;
+let dragonSheet;
+let knightSheet;
 
+// Dragon sprite sheet: 2143 x 291, assume 8 frames across
+const DRAGON_FRAME_W = 2143 / 8;   // ~267.9
+const DRAGON_FRAME_H = 291;
+let dragonFrame = 0;
+let dragonAnimTimer = 0;
+const DRAGON_ANIM_SPEED = 6; // frames per sprite frame
+
+// Knight sprite sheet: 1344 x 334, assume 6 frames across
+const KNIGHT_FRAME_W = 1344 / 6;   // 224
+const KNIGHT_FRAME_H = 334;
+let knightAnimTimer = 0;
+const KNIGHT_ANIM_SPEED = 8;
 // ------------------------------------------------------------
 // PLAYER
 // ------------------------------------------------------------
@@ -99,15 +114,14 @@ let gameState = STATE_PLAY;
 // ============================================================
 // preload()
 // ============================================================
-function preload() {
+  function preload() {
   obstacleData = loadJSON("data/obstacles.json");
-
-  // Uncomment to load sounds:
-  // shootSound     = loadSound("assets/sounds/shoot.wav");
-  // hitSound       = loadSound("assets/sounds/hit.wav");
-  // playerHitSound = loadSound("assets/sounds/playerhit.wav");
-  // winSound       = loadSound("assets/sounds/win.wav");
-  // music          = loadSound("assets/sounds/music.mp3");
+  bgImage = loadImage("assets/images/sky.png");
+  dragonSheet = loadImage("assets/images/dragon.png");
+  knightSheet = loadImage("assets/images/knight.png");
+  shootSound = loadSound("assets/sounds/shoot.mp3");
+  playerHitSound = loadSound("assets/sounds/game over.mp3");
+  music = loadSound("assets/sounds/background music.mp3");
 }
 
 // ============================================================
@@ -144,7 +158,7 @@ function setup() {
   }
 
   // Uncomment to start music:
-  // music.loop();
+  music.loop();
 }
 
 // ============================================================
@@ -375,7 +389,7 @@ function handleInput() {
       vy: player.direction.y * BULLET_SPEED,
     });
     player.shootTimer = SHOOT_COOLDOWN;
-    // shootSound.play();
+    shootSound.play();
   }
 }
 
@@ -474,11 +488,11 @@ function checkEnemyPlayerCollision() {
       player.health--;
       player.invincible = true;
       player.invincibleTimer = INVINCIBLE_FRAMES;
-      // playerHitSound.play();
+      playerHitSound.play();
 
       if (player.health <= 0) {
         gameState = STATE_OVER;
-        // music.stop();
+        music.stop();
       }
       break;
     }
@@ -557,35 +571,32 @@ function drawEnemies() {
 function drawPlayer() {
   if (player.invincible && floor(player.invincibleTimer / 6) % 2 === 0) return;
 
-  push();
-  fill(0, 200, 180);
-  noStroke();
-
-  beginShape();
-  let numPoints = 48;
-  for (let i = 0; i < numPoints; i++) {
-    let angle = (TWO_PI / numPoints) * i;
-    let noiseVal = noise(
-      cos(angle) * 0.8 + player.blobT,
-      sin(angle) * 0.8 + player.blobT
-    );
-    let r = player.r + map(noiseVal, 0, 1, -6, 6);
-    vertex(player.x + cos(angle) * r, player.y + sin(angle) * r);
+  // Animate sprite
+  dragonAnimTimer++;
+  if (dragonAnimTimer >= DRAGON_ANIM_SPEED) {
+    dragonAnimTimer = 0;
+    dragonFrame = (dragonFrame + 1) % 8; // change 8 to your actual frame count
   }
-  endShape(CLOSE);
 
-  fill(10);
-  ellipse(player.x - 7, player.y - 5, 7, 7);
-  ellipse(player.x + 7, player.y - 5, 7, 7);
+  let fw = DRAGON_FRAME_W;
+  let fh = DRAGON_FRAME_H;
+  let drawW = player.r * 3.5;
+  let drawH = drawW * (fh / fw);
 
-  fill(255);
-  ellipse(
-    player.x + player.direction.x * (player.r - 4),
-    player.y + player.direction.y * (player.r - 4),
-    8
+  push();
+  imageMode(CENTER);
+  // Flip horizontally based on movement direction
+  if (player.direction.x < 0) scale(-1, 1);
+  image(
+    dragonSheet,
+    player.direction.x < 0 ? -player.x : player.x,
+    player.y,
+    drawW, drawH,
+    dragonFrame * fw, 0,
+    fw, fh
   );
-
   pop();
+
   player.blobT += 0.015;
 }
 
@@ -701,6 +712,6 @@ function keyPressed() {
     player.bounceVX = 0;
     player.bounceVY = 0;
 
-    // music.loop();
+    music.loop();
   }
 }
