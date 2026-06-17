@@ -56,7 +56,7 @@ let dragonSheet;
 let knightSheet;
 
 // Dragon sprite sheet: 2143 x 291, assume 8 frames across
-const DRAGON_FRAME_W = 2143 / 8;   // ~267.9
+const DRAGON_FRAME_W = 2143 / 6;   // ~267.9
 const DRAGON_FRAME_H = 291;
 let dragonFrame = 0;
 let dragonAnimTimer = 0;
@@ -67,6 +67,8 @@ const KNIGHT_FRAME_W = 1344 / 6;   // 224
 const KNIGHT_FRAME_H = 334;
 let knightAnimTimer = 0;
 const KNIGHT_ANIM_SPEED = 8;
+const DRAGON_DRAW_W = 80;  
+const KNIGHT_DRAW_W = 35;
 // ------------------------------------------------------------
 // PLAYER
 // ------------------------------------------------------------
@@ -205,23 +207,10 @@ function scrollWorld() {
 // drawBackground()
 // ------------------------------------------------------------
 function drawBackground() {
-  noStroke();
-  for (let i = 0; i < bgShapes.length; i++) {
-    let s = bgShapes[i];
-    let screenY = s.worldY + scrollY * s.scrollMult;
-
-    if (screenY > height + s.size) {
-      s.worldY -= WORLD_LENGTH + height;
-    }
-
-    fill(s.r, s.g, s.b, 180);
-
-    if (s.type === "circle") {
-      ellipse(s.x, screenY, s.size);
-    } else {
-      rect(s.x - s.size / 2, screenY - s.size / 2, s.size, s.size, 3);
-    }
-  }
+  // Tile/scroll the sky image vertically
+  let offset = scrollY % height;
+  image(bgImage, 0, offset - height, width, height);
+  image(bgImage, 0, offset, width, height);
 
   // Faint HUD boundary line
   stroke(255, 255, 255, 30);
@@ -537,31 +526,18 @@ function drawBullets() {
 // drawEnemies()
 // ------------------------------------------------------------
 function drawEnemies() {
+  knightAnimTimer++;
+  let knightFrameCount = 6;
+  let kFrame = floor(knightAnimTimer / KNIGHT_ANIM_SPEED) % knightFrameCount;
+  let drawH = KNIGHT_DRAW_W * (KNIGHT_FRAME_H / KNIGHT_FRAME_W);
+
   for (let i = 0; i < enemies.length; i++) {
     let e = enemies[i];
     push();
-    fill(255, 150, 30);
-    noStroke();
-
-    beginShape();
-    let numPoints = 48;
-    for (let j = 0; j < numPoints; j++) {
-      let angle = (TWO_PI / numPoints) * j;
-      let noiseVal = noise(
-        cos(angle) * 0.8 + e.blobT,
-        sin(angle) * 0.8 + e.blobT
-      );
-      let r = e.r + map(noiseVal, 0, 1, -5, 5);
-      vertex(e.x + cos(angle) * r, e.y + sin(angle) * r);
-    }
-    endShape(CLOSE);
-
-    fill(10);
-    ellipse(e.x - 6, e.y - 4, 6, 6);
-    ellipse(e.x + 6, e.y - 4, 6, 6);
+    imageMode(CENTER);
+    image(knightSheet, e.x, e.y, KNIGHT_DRAW_W, drawH,
+          kFrame * KNIGHT_FRAME_W, 0, KNIGHT_FRAME_W, KNIGHT_FRAME_H);
     pop();
-
-    e.blobT += 0.015;
   }
 }
 
@@ -571,33 +547,21 @@ function drawEnemies() {
 function drawPlayer() {
   if (player.invincible && floor(player.invincibleTimer / 6) % 2 === 0) return;
 
-  // Animate sprite
   dragonAnimTimer++;
   if (dragonAnimTimer >= DRAGON_ANIM_SPEED) {
     dragonAnimTimer = 0;
-    dragonFrame = (dragonFrame + 1) % 8; // change 8 to your actual frame count
+    dragonFrame = (dragonFrame + 1) % 6;
   }
 
-  let fw = DRAGON_FRAME_W;
-  let fh = DRAGON_FRAME_H;
-  let drawW = player.r * 3.5;
-  let drawH = drawW * (fh / fw);
+  let drawH = DRAGON_DRAW_W * (DRAGON_FRAME_H / DRAGON_FRAME_W);
 
   push();
   imageMode(CENTER);
-  // Flip horizontally based on movement direction
+  translate(player.x, player.y);
   if (player.direction.x < 0) scale(-1, 1);
-  image(
-    dragonSheet,
-    player.direction.x < 0 ? -player.x : player.x,
-    player.y,
-    drawW, drawH,
-    dragonFrame * fw, 0,
-    fw, fh
-  );
+  image(dragonSheet, 0, 0, DRAGON_DRAW_W, drawH,
+        dragonFrame * DRAGON_FRAME_W, 0, DRAGON_FRAME_W, DRAGON_FRAME_H);
   pop();
-
-  player.blobT += 0.015;
 }
 
 // ------------------------------------------------------------
